@@ -22,17 +22,4 @@ public class WidgetPanel {
     public void setContent(Pane content) {
         this.content = content;
     }
-
-    // laadt de fxml's van de appliances (subklassen) in
-    protected void loadFxml(String bestandsnaam) {
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            // 'getClass()' zorgt ervoor dat hij zoekt in de package van de Appliance
-            loader.setLocation(getClass().getResource(bestandsnaam));
-            Pane pane = loader.load();
-            setContent(pane);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
 }
