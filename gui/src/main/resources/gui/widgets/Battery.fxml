@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+
+<!--Gridpane-->
+<GridPane xmlns="http://javafx.com/javafx"
+          xmlns:fx="http://javafx.com/fxml"
+          prefWidth="200" prefHeight="100">
+<!--    Eerste rij geeft naam, de 2de toont het laadniveau-->
+    <Label text="Batterij" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+    <Label text="Laadniveau: 0%" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+</GridPane>
