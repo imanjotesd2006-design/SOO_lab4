@@ -21,6 +21,12 @@
             <artifactId>framework</artifactId>
             <version>${project.version}</version>
         </dependency>
+<!--        id uit JSON-string halen met org.json -->
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>20260814</version>
+        </dependency>
 <!--        javaFX dependencies-->
         <dependency>
             <groupId>org.openjfx</groupId>

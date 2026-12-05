@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.AnchorPane?>
+
+<!-- Logpaneel: AnchorPane met een TextArea die aan alle randen vastzit (anchors op 0) -->
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="gui.logger.LogController"
+            prefHeight="150.0" prefWidth="600.0">
+
+    <!-- fx:id="logArea" = naam van het @FXML-veld in LogController -->
+    <!-- editable="false": de tekst is gebonden aan het model, typen zou een exception geven -->
+    <TextArea fx:id="logArea"
+              editable="false"
+              AnchorPane.topAnchor="0.0"
+              AnchorPane.bottomAnchor="0.0"
+              AnchorPane.leftAnchor="0.0"
+              AnchorPane.rightAnchor="0.0"/>
+</AnchorPane>
