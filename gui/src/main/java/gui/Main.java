@@ -30,6 +30,10 @@ public class Main extends javafx.application.Application {
         Scene scene = new Scene(dashboard.getContent(), 800, 600);
         primaryStage.setScene(scene);
         primaryStage.show();
+
+        // Test om te checken of 3b code werkt:
+        // De view past zich aan aan een gewijzigd Model
+        dashboard.getModel().setStatusMessage("Widget toegevoegd");
     }
 
     private void verwerkStart() {
