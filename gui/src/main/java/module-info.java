@@ -8,6 +8,7 @@ module gui {
     opens gui to javafx.fxml;           // Voor opgave 2
     opens gui.widgets to javafx.fxml;   // "
     opens gui.logger to javafx.fxml;    // Opgave 4: FXMLLoader moet @FXML-velden van LogController invullen
+    opens gui.dashboard to javafx.fxml; // Voor opgave 3c
 
     exports gui;
     exports gui.widgets;
