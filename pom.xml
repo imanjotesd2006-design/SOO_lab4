@@ -17,6 +17,7 @@
     </properties>
 
     <modules>
-        <module>gui</module>
+        <module>framework</module>   <!-- eerst het framework bouwen... -->
+        <module>gui</module>         <!-- ...daarna de gui (die het straks gebruikt) -->
     </modules>
 </project>

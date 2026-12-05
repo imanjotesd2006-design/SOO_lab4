@@ -15,6 +15,12 @@
     <packaging>jar</packaging>
 
     <dependencies>
+<!--        eigen framework-module (EventBroker + network), nodig vanaf opgave 4-->
+        <dependency>
+            <groupId>org.example</groupId>
+            <artifactId>framework</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 <!--        javaFX dependencies-->
         <dependency>
             <groupId>org.openjfx</groupId>
