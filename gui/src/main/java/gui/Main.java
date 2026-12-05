@@ -1,5 +1,7 @@
 package gui;
 
+import gui.dashboard.DashboardModel;
+import gui.dashboard.DashboardPanel;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -19,33 +21,15 @@ public class Main extends javafx.application.Application {
 
     @Override
     public void start(Stage primaryStage) {
-        // Grid
-        GridPane grid = new GridPane();
-//        grid.setAlignment(Pos.CENTER);    // Als je de grid wil centreren, maar ik vind dit minder aantrekkelijk
-        grid.setHgap(10);                   // Bepaalt horizontal gap tussen kolommen van de grid
-        grid.setVgap(10);                   // Bepaalt vertical gap tussen rijen van de grid
-        grid.setPadding(new Insets(25, 25, 25, 25));    // Witruimte tussen de randen
+        // Opgave 3a test
+        DashboardPanel dashboard = new DashboardPanel();
+        DashboardModel model = new DashboardModel();
+        dashboard.setModel(model);      // Data op de anchorpane zetten als er is
+        dashboard.createDashboardPanel();
 
-        // Label + tekstveld voor poortnummer
-        Label poortLabel = new Label("Poortnummer:");
-        poortField = new TextField();                       // Textfield() maakt invoervakje aan
-        poortField.setPromptText("0 - 65535");
-
-        // Start-knop
-        Button startButton = new Button("Start");
-
-        // Layout: label links, veld rechts, knop eronder
-        grid.add(poortLabel, 0, 0);
-        grid.add(poortField, 1, 0);
-        grid.add(startButton, 1, 1);
-
-        // Startknop-logica
-        startButton.setOnAction(event -> verwerkStart());
-
-        Scene scene = new Scene(grid, 350, 150);    // grootte window
-        primaryStage.setTitle("Energiebeheer - Login");         // Titel window
-        primaryStage.setScene(scene);                           // De geschreven gui/opmaak op een lege window (arg) projecteren
-        primaryStage.show();                                    // Toon de window
+        Scene scene = new Scene(dashboard.getContent(), 800, 600);
+        primaryStage.setScene(scene);
+        primaryStage.show();
     }
 
     private void verwerkStart() {
