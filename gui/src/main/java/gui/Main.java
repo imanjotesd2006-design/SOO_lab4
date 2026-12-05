@@ -27,13 +27,9 @@ public class Main extends javafx.application.Application {
         dashboard.setModel(model);      // Data op de anchorpane zetten als er is
         dashboard.createDashboardPanel();
 
-        Scene scene = new Scene(dashboard.getContent(), 800, 600);
+        Scene scene = new Scene(dashboard.getContent(), 300, 100);
         primaryStage.setScene(scene);
         primaryStage.show();
-
-        // Test om te checken of 3b code werkt:
-        // De view past zich aan aan een gewijzigd Model
-        dashboard.getModel().setStatusMessage("Widget toegevoegd");
     }
 
     private void verwerkStart() {

@@ -10,8 +10,8 @@ import java.io.IOException;
 
 // De View van het MVC patroon
 public class DashboardPanel {
-    private DashboardController controller;     //   Momenteel error want 3b en
-    private DashboardModel model;               //   3c nog niet gemaakt
+    private DashboardControllerSimple controller;
+    private DashboardModel model;
     private AnchorPane content;
 
 
@@ -22,11 +22,9 @@ public class DashboardPanel {
             loader.setLocation(DashboardPanel.class.getResource("DashboardPane.fxml"));
             content = loader.load();
 
-            // Voegt de widget met het corresponderende label toe aan het Model
-            // Zoekt het label StatusLabel in de fxml file van de widget
-            javafx.scene.control.Label statusLabel = (javafx.scene.control.Label) content.lookup("#statusLabel");
-            if (statusLabel != null && model != null) {
-                statusLabel.textProperty().bind(model.statusMessageProperty());
+            DashboardControllerSimple controller = loader.getController();
+            if (controller != null && model != null) {
+                controller.setDashboardModel(model);
             }
 
         } catch (IOException e) {
@@ -41,10 +39,10 @@ public class DashboardPanel {
         this.content = content;
     }
 
-    public DashboardController getController() {
+    public DashboardControllerSimple getController() {
         return controller;
     }
-    public void setController(DashboardController controller) {
+    public void setController(DashboardControllerSimple controller) {
         this.controller = controller;
     }
 

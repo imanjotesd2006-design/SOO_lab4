@@ -2,15 +2,22 @@
 
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Button?>
 
 <!--De min en max width/heights (+-infinity) verwijderd, want onnodig-->
-<AnchorPane prefHeight="400.0" prefWidth="600.0"
+<AnchorPane prefHeight="100.0" prefWidth="300.0"
             xmlns="http://javafx.com/javafx/17.0.12"
-            xmlns:fx="http://javafx.com/fxml/1" >
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="gui.dashboard.DashboardControllerSimple">
 
     <Label fx:id="statusLabel"
            text="Wachten op data.."
-           AnchorPane.bottomAnchor="450.0"
-           AnchorPane.leftAnchor="600.0" />
+           AnchorPane.bottomAnchor="50.0"
+           AnchorPane.leftAnchor="100.0"/>
+
+    <Button text="Update Status"
+            onAction="#handleUpdateStatus"
+            AnchorPane.bottomAnchor="10.0"
+            AnchorPane.leftAnchor="10.0" />
 
 </AnchorPane>
