@@ -1,0 +1,5 @@
+.root {
+    -fx-base: #2b2b2b; /* Donkergrijs */
+    -fx-background: #1e1e1e; /* Bijna zwart */
+    -fx-text-background-color: #ffffff; /* Tekst wit maken */
+}
