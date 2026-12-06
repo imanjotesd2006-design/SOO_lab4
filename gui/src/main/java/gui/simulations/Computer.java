@@ -56,6 +56,7 @@ public class Computer extends EventPublisher implements EventListener {
 
     // Opstartpiek
     private int bootTicksLeft = 0;  // variabele die beslits hoelang de boot duurt
+    private boolean turnedOffByUser = false; // true = gebruiker zette hem uit, dan niet vanzelf opstarten
 
     public Computer(String id) {
         this.id = id;
@@ -74,8 +75,9 @@ public class Computer extends EventPublisher implements EventListener {
         String state;
         double power;
         if (currentGame == null && bootTicksLeft == 0) {
-            // Computer staat uit: wacht 90 ticks
-            ticksInGame++;
+            // Computer staat uit: wacht 90 ticks, tenzij de gebruiker hem uitzette
+            if (!turnedOffByUser) { ticksInGame++; }
+
             if (ticksInGame >= 90) {
                 bootTicksLeft = 10;     // Was oorsprongelijk 3 (laag), maar vnwege race-conditie met SmartMeter data opvraging nu hoog
                 ticksInGame = 0;
@@ -109,7 +111,7 @@ public class Computer extends EventPublisher implements EventListener {
                     currentGame = null;
                     ticksInGame = 0;
                 } else {
-                    if (random.nextInt(100) < 5) {      // 5% kans dat computer wordt uitgezet
+                    if (random.nextInt(100) < 5) {      // 5% kans om bewust te gaan slapen; samen met de kans dat else hieronder SLEEP_IDLE kiest (1/11) is dat ~14%
                         currentGame = Game.SLEEP_IDLE;
                     } else {
                         currentGame = Game.values()[random.nextInt(Game.values().length)];
@@ -146,20 +148,23 @@ public class Computer extends EventPublisher implements EventListener {
 
         String command = json.optString("command");
 
-        //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken CurrentPhase en TicksInPhase
+        //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken currentGame en ticksInGame
         Platform.runLater(() -> {
             if (command.equals("toggle")) {
-                if (currentGame == null && bootTicksLeft == 0) {
-                    // Uit -> een nieuwe cyclus starten met boot.
+                if (bootTicksLeft == 0 && (currentGame == null || currentGame == Game.SLEEP_IDLE)) {
+                    // Uit of slapend -> opstarten
+                    turnedOffByUser = false;
+                    currentGame = null;
                     bootTicksLeft = 10;
                     ticksInGame = 0;
                 } else {
                     // Bezig -> de cyclus onderbreken.
+                    turnedOffByUser = true;
                     currentGame = null;
                     bootTicksLeft = 0;
                     ticksInGame = 0;
                 }
-                tick(); // state verandert (Idle <-> Filling), dus tick() pusht metee
+                tick(); // state verandert (Idle <-> Booting), dus tick() pusht meteen
             }
         });
     }
