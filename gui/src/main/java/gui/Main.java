@@ -47,6 +47,8 @@ public class Main extends javafx.application.Application {
         grid.add(poortField, 1, 0);
         grid.add(startButton, 1, 1);
 
+        poortField.setOnAction(e -> startButton.fire()); // Zodat de enter-toets ook werkt
+
         startButton.setOnAction(e -> {
             try {
                 int poort = Integer.parseInt(poortField.getText());
