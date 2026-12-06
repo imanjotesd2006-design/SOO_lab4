@@ -31,13 +31,13 @@ public class ComputerPanel extends WidgetPanel {
             Pane pane = loader.load();
             setContent(pane);
 
-            // Stuur "toggle" actie naar de EventBroker (net als de wasmachine)
+            // vraag smartmeter om toggle, die stuurt via sendAction() naar computer
             aanUitKnop.setOnAction(e -> {
                 if (deviceId == null) return;
                 JSONObject json = new JSONObject();
                 json.put("id", deviceId);
                 json.put("command", "toggle");
-                publisher.publishEvent(new Event("action", json.toString()));
+                publisher.publishEvent(new Event("user-action", json.toString())); // user-action: de gebruiker vraagt iets. Alleen de SmartMeter luistert daarnaar
             });
         } catch (IOException e) {
             e.printStackTrace();
