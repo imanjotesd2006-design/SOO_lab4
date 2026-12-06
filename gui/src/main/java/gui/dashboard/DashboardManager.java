@@ -2,10 +2,7 @@ package gui.dashboard;
 
 import eventbroker.Event;
 import gui.grabber.Grabber;
-import gui.widgets.BatteryPanel;
-import gui.widgets.SolarPanelPanel;
-import gui.widgets.WashingMachinePanel;
-import gui.widgets.WidgetPanel;
+import gui.widgets.*;
 import org.json.JSONObject;
 
 import java.util.HashMap;
@@ -63,14 +60,20 @@ public class DashboardManager {
             // Als we de widget nog niet hebben, maken we hem aan
             if (widget == null) {
                 if (id.contains("solar")) widget = new SolarPanelPanel();
+                else if (id.contains("wind")) widget = new WindTurbinePanel();
                 else if (id.contains("washing")) {
                     // De widget moet het id kennen om acties naar het juiste apparaat te sturen
                     WashingMachinePanel washer = new WashingMachinePanel();
                     washer.setDeviceId(id);
                     widget = washer;
                 }
+                else if (id.contains("computer")) {
+                    // NIEUW: De computer widget aanmaken en het id meegeven
+                    ComputerPanel computer = new ComputerPanel();
+                    computer.setDeviceId(id);
+                    widget = computer;
+                }
                 else if (id.contains("battery")) widget = new BatteryPanel();
-                //TODO - MOGELIJKS IETS TOE TE VOEGEN?
 
                 if (widget != null) {
                     widget.createWidgetPanel();
@@ -86,8 +89,12 @@ public class DashboardManager {
 
                 if (widget instanceof SolarPanelPanel) {
                     ((SolarPanelPanel) widget).updateData(state, power);
+                } else if (widget instanceof WindTurbinePanel) {
+                    ((WindTurbinePanel) widget).updateData(state, power);
                 } else if (widget instanceof WashingMachinePanel) {
                     ((WashingMachinePanel) widget).updateData(state, power);
+                } else if (widget instanceof ComputerPanel) {
+                    ((ComputerPanel) widget).updateData(state, power);
                 } else if (widget instanceof BatteryPanel) {
                     // Voor de batterij sturen we misschien een percentage mee in plaats van 'power'
                     double value = json.optDouble("value", 0.0);
