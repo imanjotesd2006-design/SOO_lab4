@@ -21,7 +21,7 @@
 
     <Label text="Rendement:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
     <ProgressBar fx:id="rendementBar" progress="0" prefWidth="120"
-                 GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                 GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
 
 <!--    Aan/uit-knop, zoals bij de verbruikers (fx:id = naam van het @FXML-veld in SolarPanelPanel)-->
     <ToggleButton fx:id="aanUitKnop" text="Aan/Uit"
