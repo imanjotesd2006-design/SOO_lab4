@@ -2,7 +2,6 @@ package gui.dashboard;
 
 import eventbroker.Event;
 import gui.grabber.Grabber;
-import gui.simulations.EnergySimulator;
 import gui.widgets.BatteryPanel;
 import gui.widgets.SolarPanelPanel;
 import gui.widgets.WashingMachinePanel;
@@ -19,11 +18,7 @@ public class DashboardManager {
 
     private final Map<String, WidgetPanel> activeWidgets = new HashMap<>();
 
-    private final EnergySimulator simulator;
-
-    public DashboardManager(Grabber grabber, EnergySimulator simulator) {
-        //this.dashboardModel = new DashboardModel();
-        this.simulator = simulator;
+    public DashboardManager(Grabber grabber) {
 
         // Initialize de Panel (dit laat toe de FXML in te laden)
         this.dashboardPanel = new DashboardPanel();
@@ -44,6 +39,9 @@ public class DashboardManager {
     }
 
     private void verwerkEventVoorDashboard(Event event) {
+        //acties hebben ook id, dus check nodig om actie niet als statusupdate te nemen
+        if (!"device-data".equals(event.getType())) return;
+
         if (event.getPayload() == null) return;
 
         JSONObject json = new JSONObject(event.getPayload());
@@ -66,10 +64,9 @@ public class DashboardManager {
             if (widget == null) {
                 if (id.contains("solar")) widget = new SolarPanelPanel();
                 else if (id.contains("washing")) {
-                    // We geven de simulator aan de widget
-                    // Zodat de knop IN de widget de simulator kan aanpassen
+                    // De widget moet het id kennen om acties naar het juiste apparaat te sturen
                     WashingMachinePanel washer = new WashingMachinePanel();
-                    washer.setSimulator(this.simulator);
+                    washer.setDeviceId(id);
                     widget = washer;
                 }
                 else if (id.contains("battery")) widget = new BatteryPanel();

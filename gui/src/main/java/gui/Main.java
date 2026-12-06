@@ -84,7 +84,7 @@ public class Main extends javafx.application.Application {
         SmartMeter smartMeter = new SmartMeter();
         EnergySimulator simulator = new EnergySimulator();
         LogManager logManager = new LogManager(grabber);
-        DashboardManager dashboardManager = new DashboardManager(grabber, simulator);
+        DashboardManager dashboardManager = new DashboardManager(grabber);
 
         // Menubar maken - voor aparte menu om de simulations op te starten en themes
         MenuBar menuBar = new MenuBar();
@@ -97,10 +97,7 @@ public class Main extends javafx.application.Application {
         MenuItem stopDemoItem = new MenuItem("Stop demo devices");
         stopDemoItem.setOnAction(e -> simulator.stopSimulation());
 
-        MenuItem toggleWasherItem = new MenuItem("Toggle washing machine");
-        toggleWasherItem.setOnAction(e -> simulator.toggleWashingMachine());
-
-        simulationMenu.getItems().addAll(startDemoItem, stopDemoItem, new SeparatorMenuItem(), toggleWasherItem);
+        simulationMenu.getItems().addAll(startDemoItem, stopDemoItem);
 
         // Menu theme - lightmode of darkmode
         Menu themeMenu = new Menu("Theme");

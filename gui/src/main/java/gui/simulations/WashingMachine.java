@@ -1,0 +1,128 @@
+package gui.simulations;
+
+import eventbroker.Event;
+import eventbroker.EventBroker;
+import eventbroker.EventListener;
+import eventbroker.EventPublisher;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.util.Duration;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Random;
+
+//extends -> erven publishEvent waardoor we berichten OP de broker zetten, implements -> verplicht ons handleEvent te schrijven zodat de broker berichten aan de wasmachine kan geven
+public class WashingMachine extends EventPublisher implements EventListener {
+    // wascyclus: vaste lijst die wordt doorlopen voor verbruik van de wasmachine
+    private enum Phase {
+        //label, verbruik, duur
+        FILLING("Filling", 100, 10),
+        HEATING("Heating", 2000, 25),
+        WASHING("Washing", 400, 40),
+        RINSING("Rinsing", 300, 20),
+        SPINNING("Spinning", 800, 15);
+
+        final String label;      // tekst die in de widget verschijnt
+        final double power;      // gemiddeld verbruik in deze fase
+        final int durationTicks; // hoe lang de fase duurt (1 tick = 1 gesimuleerde minuut)
+
+        Phase(String label, double power, int durationTicks) {
+            this.label = label;
+            this.power = power;
+            this.durationTicks = durationTicks;
+        }
+    }
+    private final String id;
+    private final Timeline timeline;
+    private final Random random = new Random();
+    // bepalen in welke fase we zitten
+    private Phase currentPhase = null;
+    // hvl ticks in huidige fase
+    private int ticksInPhase = 0;
+
+    public WashingMachine(String id) {
+        this.id = id;
+        // aanmelden bij broker (nodig om handleEvent() op te roepen)
+        EventBroker.getEventBroker().addEventListener(this);
+        // elke 200ms tot stop()
+        timeline = new Timeline(new KeyFrame(Duration.millis(200), e -> tick()));
+        timeline.setCycleCount(Timeline.INDEFINITE);
+
+    }
+    public void start() { timeline.play(); }
+    public void stop() { timeline.stop(); }
+
+    private void tick() {
+        // machine uit: geen verbruik
+        if (currentPhase == null) {
+            sendStatus("Idle", 0);
+            return;
+        }
+        //verbruik van huidige fase met +-10% random schommeling
+        double power = currentPhase.power * (0.9 + random.nextDouble() * 0.2);
+        sendStatus(currentPhase.label, power);
+        // tijd laten lopen, bij einde fase ga naar volgende
+        ticksInPhase++;
+        if (ticksInPhase >= currentPhase.durationTicks) {
+            goToNextPhase();
+        }
+    }
+
+    private void goToNextPhase() {
+        // values geeft fase in volgorde van enum, ordinal geeft positie van huidige fase
+        Phase[] phases = Phase.values();
+        int next = currentPhase.ordinal() +1;
+        if (next < phases.length) {
+            currentPhase = phases[next];   // er is nog een volgende fase
+        } else {
+            currentPhase = phases[0];      // laatste fase voorbij -> opnieuw beginnen bij FILLING
+        }
+        ticksInPhase = 0; //nieuwe fase start bij 0 ticks
+    }
+
+    @Override
+    public void handleEvent(Event e) {
+        // we willen enkel naar acties kijken
+        if (!"action".equals(e.getType()) || e.getPayload() == null) return;
+        JSONObject json;
+        try {
+            json = new JSONObject(e.getPayload());
+        } catch(JSONException ex) {
+            return;
+        }
+        //kijken of actie voor wasmachine is
+        if (!id.equals(json.optString("id"))) return;
+
+        String command = json.optString("command");
+
+        //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken CurrentPhase en TicksInPhase
+        Platform.runLater(() -> {
+            if (command.equals("toggle")) {
+                if (currentPhase == null) {
+                    // Uit -> een nieuwe cyclus starten bij de eerste fase.
+                    currentPhase = Phase.values()[0];
+                    ticksInPhase = 0;
+                } else {
+                    // Bezig -> de cyclus onderbreken.
+                    currentPhase = null;
+                }
+                tick(); // meteen de nieuwe toestand sturen, niet wachten op de volgende tick
+            }
+        });
+    }
+    // Bouwt de JSON-payload en zet die op de broker.
+    // De sleutels moeten overeenkomen met wat DashboardManager en SmartMeter uitlezen.
+    private void sendStatus(String state, double power) {
+        JSONObject json = new JSONObject();
+        json.put("id", id);
+        json.put("state", state);
+        json.put("power", power);
+        json.put("timestamp", System.currentTimeMillis());
+
+        publishEvent(new Event("device-data", json.toString()));
+
+    }
+}
+
