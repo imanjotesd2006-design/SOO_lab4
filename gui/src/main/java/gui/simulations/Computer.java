@@ -28,6 +28,7 @@ public class Computer extends EventPublisher implements EventListener {
         TITANFALL_2("Titanfall 2", 150, 15),
         MINECRAFT("Minecraft", 100, 15),
         RANDOM_IDLE("Desktop", 15, 30),
+        BITCOIN_MINER("Bitcoin", 10000, 15),
 
         //Als persoon gaat gaan slapen
         SLEEP_IDLE("Idle", 0, 90);
@@ -50,8 +51,11 @@ public class Computer extends EventPublisher implements EventListener {
     // hvl ticks in huidige game (of idle state)
     private int ticksInGame = 0;
 
+    private String currentState = "Idle";
+    private double currentPower = 0;
+
     // Opstartpiek
-    private int bootTicksLeft = 0;
+    private int bootTicksLeft = 0;  // variabele die beslits hoelang de boot duurt
 
     public Computer(String id) {
         this.id = id;
@@ -66,68 +70,70 @@ public class Computer extends EventPublisher implements EventListener {
     public void stop() { timeline.stop(); }
 
     private void tick() {
-        // 1. Als de computer nog nooit is aangezet, of net randomly is uitgezet (currentGame == null)
+        // Bepaal state en power
+        String state;
+        double power;
         if (currentGame == null && bootTicksLeft == 0) {
-            // We tellen hoe lang hij al uit staat
+            // Computer staat uit: wacht 90 ticks
             ticksInGame++;
             if (ticksInGame >= 90) {
-                // Na 90 ticks gaat hij automatisch weer aan
-                bootTicksLeft = 2;
+                bootTicksLeft = 10;     // Was oorsprongelijk 3 (laag), maar vnwege race-conditie met SmartMeter data opvraging nu hoog
                 ticksInGame = 0;
-                sendStatus("Booting", 1500);
+                state = "Booting";
+                power = 1500;
             } else {
-                sendStatus("Idle", 0);
+                state = "Idle";
+                power = 0;
             }
-            return;
-        }
-
-        // 2. Tijdens de opstartpiek (Booting)
-        if (bootTicksLeft > 0) {
-            sendStatus("Booting", 1500);
+        } else if (bootTicksLeft > 0) {
+            // Tijdens de opstartpiek
+            state = "Booting";
+            power = 1500;
             bootTicksLeft--;
             if (bootTicksLeft == 0) {
-                // Na het opstarten kiest hij een willekeurige game of idle
                 do {
                     currentGame = Game.values()[random.nextInt(Game.values().length)];
                 } while (currentGame == Game.SLEEP_IDLE);
-
                 ticksInGame = 0;
             }
-            return;
-        }
-
-        // 3. De computer is aan (hij is in een Game, of in een IDLE fase)
-        double power = currentGame.power;
-        if (power > 0) {
-            power *= (0.95 + random.nextDouble() * 0.1); // Alleen ruis als hij echt aan het gamen is
-        }
-        sendStatus(currentGame.label, power);
-
-        ticksInGame++;
-
-        // 4. Kijk of de huidige fase voorbij is
-        if (ticksInGame >= currentGame.durationTicks) {
-            if (currentGame == Game.SLEEP_IDLE) {
-                // De grote slaapstand is voorbij -> zet de computer uit (naar null)
-                // Dan pakt hij bij de volgende tick de 'if (currentGame == null)' check weer op.
-                currentGame = null;
-                ticksInGame = 0;
-            } else {
-                // De game of korte idle is voorbij.
-                // 10% kans op de lange slaapstand, anders een willekeurige nieuwe game of korte pauze.
-                if (random.nextInt(100) < 10) {
-                    currentGame = Game.SLEEP_IDLE;
+        } else {
+            // Computer is aan
+            state = currentGame.label;
+            power = currentGame.power;
+            if (power > 0) {
+                power *= (0.95 + random.nextDouble() * 0.1);
+            }
+            ticksInGame++;
+            if (ticksInGame >= currentGame.durationTicks) {
+                if (currentGame == Game.SLEEP_IDLE) {
+                    currentGame = null;
+                    ticksInGame = 0;
                 } else {
-                    currentGame = Game.values()[random.nextInt(Game.values().length)];
+                    if (random.nextInt(100) < 5) {      // 5% kans dat computer wordt uitgezet
+                        currentGame = Game.SLEEP_IDLE;
+                    } else {
+                        currentGame = Game.values()[random.nextInt(Game.values().length)];
+                    }
+                    ticksInGame = 0;
                 }
-                ticksInGame = 0;
             }
         }
+
+        // Enkel sturen als de state verandert (exact zoals de wasmachine)
+        boolean changed = !state.equals(currentState);
+        currentState = state;
+        currentPower = power;
+        if (changed) publishStatus();
     }
 
     @Override
     public void handleEvent(Event e) {
-        // We willen enkel naar acties kijken
+        // pull van de SmartMeter: huidige toestand sturen
+        if ("pull".equals(e.getType())) {
+            Platform.runLater(() -> publishStatus());
+            return;
+        }
+        // we willen enkel naar acties kijken
         if (!"action".equals(e.getType()) || e.getPayload() == null) return;
         JSONObject json;
         try {
@@ -135,37 +141,38 @@ public class Computer extends EventPublisher implements EventListener {
         } catch(JSONException ex) {
             return;
         }
-        //kijken of actie voor de computer is
+        //kijken of actie voor computer is
         if (!id.equals(json.optString("id"))) return;
 
         String command = json.optString("command");
 
-        //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen
+        //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken CurrentPhase en TicksInPhase
         Platform.runLater(() -> {
             if (command.equals("toggle")) {
                 if (currentGame == null && bootTicksLeft == 0) {
-                    // Uit -> zet aan
-                    bootTicksLeft = 3;
+                    // Uit -> een nieuwe cyclus starten met boot.
+                    bootTicksLeft = 10;
                     ticksInGame = 0;
                 } else {
-                    // Aan -> zet uit
+                    // Bezig -> de cyclus onderbreken.
                     currentGame = null;
                     bootTicksLeft = 0;
                     ticksInGame = 0;
                 }
-                tick(); // meteen de nieuwe toestand sturen, niet wachten op de volgende tick
+                tick(); // state verandert (Idle <-> Filling), dus tick() pusht metee
             }
         });
     }
 
-    // Bouwt de JSON-payload en zet die op de broker.
-    private void sendStatus(String state, double power) {
+    private void publishStatus() {
         JSONObject json = new JSONObject();
         json.put("id", id);
-        json.put("state", state);
-        json.put("power", power);
+        json.put("state", currentState);
+        json.put("power", currentPower);
         json.put("timestamp", System.currentTimeMillis());
 
         publishEvent(new Event("device-data", json.toString()));
+
     }
 }
+
