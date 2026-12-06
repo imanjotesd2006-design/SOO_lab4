@@ -59,8 +59,17 @@ public class DashboardManager {
 
             // Als we de widget nog niet hebben, maken we hem aan
             if (widget == null) {
-                if (id.contains("solar")) widget = new SolarPanelPanel();
-                else if (id.contains("wind")) widget = new WindTurbinePanel();
+                if (id.contains("solar")) {
+                    // ook de producenten hebben nu een knop -> id meegeven
+                    SolarPanelPanel solar = new SolarPanelPanel();
+                    solar.setDeviceId(id);
+                    widget = solar;
+                }
+                else if (id.contains("wind")) {
+                    WindTurbinePanel wind = new WindTurbinePanel();
+                    wind.setDeviceId(id);
+                    widget = wind;
+                }
                 else if (id.contains("washing")) {
                     // De widget moet het id kennen om acties naar het juiste apparaat te sturen
                     WashingMachinePanel washer = new WashingMachinePanel();

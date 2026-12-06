@@ -8,6 +8,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.util.Duration;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Random;
@@ -31,11 +32,13 @@ public class WindTurbine extends EventPublisher implements EventListener {
 
     // true tussen start() en stop(): enkel dan antwoordt de windturbine op pulls
     private boolean running = false;
+    // aan/uit via de knop in de widget, standaard aan
+    private boolean switchedOn = true;
 
     public WindTurbine(String id) {
         this.id = id;
 
-        // We registreren ook hier, ook al reageren we (nog) op niets. Zo zijn alle apparaten gelijk opgebouwd.
+        // Aanmelden bij de broker: nodig om pulls en acties van de SmartMeter te ontvangen
         EventBroker.getEventBroker().addEventListener(this);
 
         // Elke 200 ms, tot stop().
@@ -58,14 +61,22 @@ public class WindTurbine extends EventPublisher implements EventListener {
     }
 
     private void tick() {
+        // de wind waait door, ook als de turbine uit staat -> altijd bijwerken
         currentWindFactor += (random.nextDouble() - 0.5) * 0.1;
         currentWindFactor = Math.max(0.1, Math.min(1.0, currentWindFactor));
 
-        double power = MAX_POWER_W * currentWindFactor;
-        power += random.nextInt(50) - 25;
-        power = Math.max(0, power);
-
-        String state = "Generating";
+        String state;
+        double power;
+        if (!switchedOn) {
+            // uitgezet met de knop: zelfde betekenis als "Idle" bij de verbruikers
+            state = "Idle";
+            power = 0;
+        } else {
+            state = "Generating";
+            power = MAX_POWER_W * currentWindFactor;
+            power += random.nextInt(50) - 25;
+            power = Math.max(0, power);
+        }
 
         boolean changed = !state.equals(currentState);
         currentState = state;
@@ -73,14 +84,36 @@ public class WindTurbine extends EventPublisher implements EventListener {
         if (changed) publishStatus();
     }
 
-    // Verplicht door 'implements EventListener'. De windmolen heeft voorlopig geen acties, dus negeren we alles.
+    // Verplicht door 'implements EventListener': antwoorden op pulls en acties van de SmartMeter
     @Override
     public void handleEvent(Event e) {
         if ("pull".equals(e.getType())) {
             Platform.runLater(() -> {
                 if (running) publishStatus();   // gestopt apparaat antwoordt niet
             });
+            return;
         }
+        // verder enkel acties (zelfde opbouw als de wasmachine)
+        if (!"action".equals(e.getType()) || e.getPayload() == null) return;
+        JSONObject json;
+        try {
+            json = new JSONObject(e.getPayload());
+        } catch (JSONException ex) {
+            return;
+        }
+        // is de actie voor deze windturbine?
+        if (!id.equals(json.optString("id"))) return;
+
+        String command = json.optString("command");
+
+        // switchedOn wordt in tick() gelezen op de JavaFX-thread -> ook daar aanpassen
+        Platform.runLater(() -> {
+            if (!running) return;               // simulatie gestopt: knop doet niets
+            if (command.equals("toggle")) {
+                switchedOn = !switchedOn;       // aan <-> uit
+                tick();                         // meteen pushen, niet wachten op de volgende tick
+            }
+        });
     }
 
     // Bouwt de JSON-payload en zet die op de broker, zelfde sleutels als de zonnepanelen en wasmachine

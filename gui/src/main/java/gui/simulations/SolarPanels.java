@@ -8,6 +8,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.util.Duration;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Random;
@@ -24,6 +25,8 @@ public class SolarPanels extends EventPublisher implements EventListener {
     private double currentPower = 0;
     // true tussen start() en stop(): enkel dan antwoorden de panelen op pulls
     private boolean running = false;
+    // aan/uit via de knop in de widget, standaard aan
+    private boolean switchedOn = true;
     // Random-generator als veld: één keer aanmaken volstaat
     private final Random random = new Random();
 
@@ -53,23 +56,53 @@ public class SolarPanels extends EventPublisher implements EventListener {
     }
 
     private void tick() {
-        // Willekeurige productie tussen 0 en MAX_POWER_W
-        double power = random.nextInt(MAX_POWER_W);
-        String state = "Generating";
+        String state;
+        double power;
+        if (!switchedOn) {
+            // uitgezet met de knop: zelfde betekenis als "Idle" bij de verbruikers
+            state = "Idle";
+            power = 0;
+        } else {
+            // Willekeurige productie tussen 0 en MAX_POWER_W
+            state = "Generating";
+            power = random.nextInt(MAX_POWER_W);
+        }
         boolean changed = !state.equals(currentState);   // andere status?
         currentState = state;
         currentPower = power;
         if (changed) publishStatus();                    // push bij verandering
     }
 
-    // Verplicht door 'implements EventListener', antwoorden op pull-verzoeken van de SmartMeter
+    // Verplicht door 'implements EventListener': antwoorden op pulls en acties van de SmartMeter
     @Override
     public void handleEvent(Event e) {
         if ("pull".equals(e.getType())) {
             Platform.runLater(() -> {
                 if (running) publishStatus();   // gestopt apparaat antwoordt niet
             });
+            return;
         }
+        // verder enkel acties (zelfde opbouw als de wasmachine)
+        if (!"action".equals(e.getType()) || e.getPayload() == null) return;
+        JSONObject json;
+        try {
+            json = new JSONObject(e.getPayload());
+        } catch (JSONException ex) {
+            return;
+        }
+        // is de actie voor deze zonnepanelen?
+        if (!id.equals(json.optString("id"))) return;
+
+        String command = json.optString("command");
+
+        // switchedOn wordt in tick() gelezen op de JavaFX-thread -> ook daar aanpassen
+        Platform.runLater(() -> {
+            if (!running) return;               // simulatie gestopt: knop doet niets
+            if (command.equals("toggle")) {
+                switchedOn = !switchedOn;       // aan <-> uit
+                tick();                         // meteen pushen, niet wachten op de volgende tick
+            }
+        });
     }
 
     // Bouwt de JSON-payload en zet die op de broker, zelfde sleutels als de wasmachine
