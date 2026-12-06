@@ -117,7 +117,7 @@ public class SmartMeter extends EventPublisher implements EventListener {
         double total = 0;
         for (Map.Entry<String, Double> entry : currentPowers.entrySet()) {
             String id = entry.getKey();
-            if (!id.contains("solar") && !id.contains("battery")) {
+            if (!id.contains("solar") && !id.contains("battery") && !id.contains("wind")) {
                 total += entry.getValue();
             }
         }
@@ -128,7 +128,7 @@ public class SmartMeter extends EventPublisher implements EventListener {
     public double getPVGeneration() {
         double total = 0;
         for (Map.Entry<String, Double> entry : currentPowers.entrySet()) {
-            if (entry.getKey().contains("solar")) {
+            if (entry.getKey().contains("solar") || entry.getKey().contains("wind")) {
                 total += entry.getValue();
             }
         }
