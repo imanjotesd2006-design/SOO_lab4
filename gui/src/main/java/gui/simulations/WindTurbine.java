@@ -29,6 +29,9 @@ public class WindTurbine extends EventPublisher implements EventListener {
     private String currentState = "";
     private double currentPower = 0;
 
+    // true tussen start() en stop(): enkel dan antwoordt de windturbine op pulls
+    private boolean running = false;
+
     public WindTurbine(String id) {
         this.id = id;
 
@@ -40,8 +43,19 @@ public class WindTurbine extends EventPublisher implements EventListener {
         timeline.setCycleCount(Timeline.INDEFINITE);
     }
 
-    public void start() { timeline.play(); }
-    public void stop()  { timeline.stop(); }
+    public void start() {
+        running = true;
+        timeline.play();
+    }
+
+    public void stop() {
+        running = false;
+        timeline.stop();
+        // laatste melding: uit, 0 W -> SmartMeter en widget houden de oude waarde niet vast
+        currentState = "Off";
+        currentPower = 0;
+        publishStatus();
+    }
 
     private void tick() {
         currentWindFactor += (random.nextDouble() - 0.5) * 0.1;
@@ -63,7 +77,9 @@ public class WindTurbine extends EventPublisher implements EventListener {
     @Override
     public void handleEvent(Event e) {
         if ("pull".equals(e.getType())) {
-            Platform.runLater(() -> publishStatus());
+            Platform.runLater(() -> {
+                if (running) publishStatus();   // gestopt apparaat antwoordt niet
+            });
         }
     }
 

@@ -22,6 +22,8 @@ public class SolarPanels extends EventPublisher implements EventListener {
     private final Timeline timeline;
     private String currentState = "";
     private double currentPower = 0;
+    // true tussen start() en stop(): enkel dan antwoorden de panelen op pulls
+    private boolean running = false;
     // Random-generator als veld: één keer aanmaken volstaat
     private final Random random = new Random();
 
@@ -36,8 +38,19 @@ public class SolarPanels extends EventPublisher implements EventListener {
         timeline.setCycleCount(Timeline.INDEFINITE);
     }
 
-    public void start() { timeline.play(); }
-    public void stop()  { timeline.stop(); }
+    public void start() {
+        running = true;
+        timeline.play();
+    }
+
+    public void stop() {
+        running = false;
+        timeline.stop();
+        // laatste melding: uit, 0 W -> SmartMeter en widget houden de oude waarde niet vast
+        currentState = "Off";
+        currentPower = 0;
+        publishStatus();
+    }
 
     private void tick() {
         // Willekeurige productie tussen 0 en MAX_POWER_W
@@ -53,7 +66,9 @@ public class SolarPanels extends EventPublisher implements EventListener {
     @Override
     public void handleEvent(Event e) {
         if ("pull".equals(e.getType())) {
-            Platform.runLater(() -> publishStatus());
+            Platform.runLater(() -> {
+                if (running) publishStatus();   // gestopt apparaat antwoordt niet
+            });
         }
     }
 

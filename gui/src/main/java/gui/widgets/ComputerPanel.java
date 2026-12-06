@@ -50,7 +50,10 @@ public class ComputerPanel extends WidgetPanel {
     public void updateData(String state, double power) {
         // Toon de game-naam en het verbruik
         statusLabel.setText(String.format("%s (%.0f W)", state, power));
-        // Houd de knop ingedrukt als de computer aan staat (dus niet "Idle" is)
-        aanUitKnop.setSelected(!state.equals("Idle"));
+        boolean off = state.equals("Off");
+        // gestopt apparaat kan je niet bedienen
+        aanUitKnop.setDisable(off);
+        // Houd de knop ingedrukt als de computer aan staat (niet gestopt en niet "Idle")
+        aanUitKnop.setSelected(!off && !state.equals("Idle"));
     }
 }

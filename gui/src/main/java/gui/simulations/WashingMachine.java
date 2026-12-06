@@ -45,6 +45,9 @@ public class WashingMachine extends EventPublisher implements EventListener {
     private String currentState = "";
     private double currentPower = 0;
 
+    // true tussen start() en stop(): enkel dan reageert de machine op pulls en acties
+    private boolean running = false;
+
     public WashingMachine(String id) {
         this.id = id;
         // aanmelden bij broker (nodig om handleEvent() op te roepen)
@@ -54,8 +57,19 @@ public class WashingMachine extends EventPublisher implements EventListener {
         timeline.setCycleCount(Timeline.INDEFINITE);
 
     }
-    public void start() { timeline.play(); }
-    public void stop() { timeline.stop(); }
+    public void start() {
+        running = true;
+        timeline.play();
+    }
+
+    public void stop() {
+        running = false;
+        timeline.stop();
+        // laatste melding: uit, 0 W -> SmartMeter en widget houden de oude waarde niet vast
+        currentState = "Off";
+        currentPower = 0;
+        publishStatus();
+    }
 
     private void tick() {
         //bepaal state en power
@@ -99,7 +113,9 @@ public class WashingMachine extends EventPublisher implements EventListener {
     public void handleEvent(Event e) {
         // pull van de SmartMeter: huidige toestand sturen
         if ("pull".equals(e.getType())) {
-            Platform.runLater(() -> publishStatus());
+            Platform.runLater(() -> {
+                if (running) publishStatus();   // gestopt apparaat antwoordt niet
+            });
             return;
         }
         // we willen enkel naar acties kijken
@@ -117,6 +133,7 @@ public class WashingMachine extends EventPublisher implements EventListener {
 
         //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken CurrentPhase en TicksInPhase
         Platform.runLater(() -> {
+            if (!running) return;               // gestopt: de knop doet niets
             if (command.equals("toggle")) {
                 if (currentPhase == null) {
                     // Uit -> een nieuwe cyclus starten bij de eerste fase.

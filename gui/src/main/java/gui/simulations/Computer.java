@@ -51,8 +51,11 @@ public class Computer extends EventPublisher implements EventListener {
     // hvl ticks in huidige game (of idle state)
     private int ticksInGame = 0;
 
-    private String currentState = "Idle";
+    private String currentState = "";   // leeg i.p.v. "Idle": zo pusht de eerste tick() meteen
     private double currentPower = 0;
+
+    // true tussen start() en stop(): enkel dan reageert de computer op pulls en acties
+    private boolean running = false;
 
     // Opstartpiek
     private int bootTicksLeft = 0;  // variabele die beslits hoelang de boot duurt
@@ -67,8 +70,19 @@ public class Computer extends EventPublisher implements EventListener {
         timeline.setCycleCount(Timeline.INDEFINITE);
     }
 
-    public void start() { timeline.play(); }
-    public void stop() { timeline.stop(); }
+    public void start() {
+        running = true;
+        timeline.play();
+    }
+
+    public void stop() {
+        running = false;
+        timeline.stop();
+        // laatste melding: uit, 0 W -> SmartMeter en widget houden de oude waarde niet vast
+        currentState = "Off";
+        currentPower = 0;
+        publishStatus();
+    }
 
     private void tick() {
         // Bepaal state en power
@@ -132,7 +146,9 @@ public class Computer extends EventPublisher implements EventListener {
     public void handleEvent(Event e) {
         // pull van de SmartMeter: huidige toestand sturen
         if ("pull".equals(e.getType())) {
-            Platform.runLater(() -> publishStatus());
+            Platform.runLater(() -> {
+                if (running) publishStatus();   // gestopt apparaat antwoordt niet
+            });
             return;
         }
         // we willen enkel naar acties kijken
@@ -150,6 +166,7 @@ public class Computer extends EventPublisher implements EventListener {
 
         //handleEvent op broker-thread, tick op javaFX thread -> gebruik dus javaFX-thread zodat er nooit twee tegelijk lopen (beiden gebruiken currentGame en ticksInGame
         Platform.runLater(() -> {
+            if (!running) return;               // gestopt: de knop doet niets
             if (command.equals("toggle")) {
                 if (bootTicksLeft == 0 && (currentGame == null || currentGame == Game.SLEEP_IDLE)) {
                     // Uit of slapend -> opstarten

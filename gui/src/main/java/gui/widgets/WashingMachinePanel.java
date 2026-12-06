@@ -55,7 +55,10 @@ public class WashingMachinePanel extends WidgetPanel {
     public void updateData(String state, double power) {
         // toon fase en verbruik
         statusLabel.setText(String.format("%s (%.0f W)", state, power));
-        //knop volgt cyclus: ingedrukt zolang hij bezig is
-        aanUitKnop.setSelected(!state.equals("Idle"));
+        boolean off = state.equals("Off");
+        // gestopt apparaat kan je niet bedienen
+        aanUitKnop.setDisable(off);
+        //knop volgt cyclus: ingedrukt zolang hij bezig is (niet gestopt en niet Idle)
+        aanUitKnop.setSelected(!off && !state.equals("Idle"));
     }
 }
