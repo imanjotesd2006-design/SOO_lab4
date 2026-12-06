@@ -56,8 +56,13 @@ public class Main extends javafx.application.Application {
                 startApplication(poort, primaryStage);
 
             } catch (NumberFormatException ex) {
+                // Zeg de gebruiker WAT er mis is
+                Alert alert = new Alert(Alert.AlertType.ERROR,
+                        "\"" + poortField.getText() + "\" is geen geldig poortnummer.\n"
+                        + "Geef een geheel getal tussen " + MIN_POORT + " en " + MAX_POORT + ".");
+                alert.showAndWait();
+                //bij ongeldige invoer het veld wissen en wachten op nieuwe invoer
                 poortField.clear();
-                // Eventueel een foutmelding tonen
             }
         });
 
@@ -74,6 +79,8 @@ public class Main extends javafx.application.Application {
         try {
             network = new Network(poort);
         } catch (IOException ex) {
+            // Broker draait al, maar de app start niet: weer stoppen, anders blijft zijn draad het programma in leven houden.
+            EventBroker.getEventBroker().stop();
             Alert alert = new Alert(Alert.AlertType.ERROR, "Poort " + poort + " is al in gebruik!");
             alert.showAndWait();
             return; // Stop met de opstart
