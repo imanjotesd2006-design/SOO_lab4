@@ -19,7 +19,10 @@
         <HBox spacing="20" alignment="CENTER_LEFT">
             <Label fx:id="totalLoadLabel" text="Total load: 0.0 W" style="-fx-font-size: 14px;"/>
             <Label fx:id="pvGenerationLabel" text="PV generation: 0.0 W" style="-fx-font-size: 14px;"/>
-            <Button text="Refresh status" />
+            <!-- onAction="#..." = methode in de controller die uitgevoerd wordt bij een klik (Opgave 3c) -->
+            <Button text="Refresh status" onAction="#handleUpdateStatus"/>
+            <!-- fx:id = naam van het @FXML-veld in de controller; de tekst wordt gebonden aan het model (Opgave 3b) -->
+            <Label fx:id="statusLabel" style="-fx-font-size: 14px;"/>
         </HBox>
 
         <!-- grafiek -->

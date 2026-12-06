@@ -10,16 +10,19 @@ import java.util.Map;
 
 public class DashboardManager {
     private final DashboardPanel dashboardPanel;
-    //private final DashboardModel dashboardModel;
+    // toestand van het dashboard (statusbericht + lijst van widgets)
+    private final DashboardModel dashboardModel = new DashboardModel();
     private final DashboardControllerSimple dashboardController;
 
+    // Snel een widget terugvinden op id
     private final Map<String, WidgetPanel> activeWidgets = new HashMap<>();
 
     public DashboardManager(Grabber grabber) {
 
         // Initialize de Panel (dit laat toe de FXML in te laden)
         this.dashboardPanel = new DashboardPanel();
-        //this.dashboardPanel.setModel(dashboardModel);
+        // Model VOOR createDashboardPanel() zetten: die koppelt het meteen aan controller en view
+        this.dashboardPanel.setModel(dashboardModel);
 
         // Laad de FXML (en laat de FXMLLoader de controller aanmaken)
         this.dashboardPanel.createDashboardPanel();
@@ -87,14 +90,17 @@ public class DashboardManager {
                 if (widget != null) {
                     widget.createWidgetPanel();
                     activeWidgets.put(id, widget);
-                    // Voeg de widget toe aan de HBox in de FXML (via de controller)
-                    dashboardController.getWidgetsContainer().getChildren().add(widget.getContent());
+                    // Enkel het model aanpassen: de view (DashboardPanel) luistert naar deze lijst en toont de widget
+                    dashboardModel.getWidgets().add(widget);
                 }
             }
             // Update de data van de widget
             if (widget != null) {
                 String state = json.optString("state", "Unknown");
                 double power = json.optDouble("power", 0.0);
+
+                // state ook in het model bewaren, zodat de Refresh-knop kan tellen hoeveel apparaten aan staan
+                dashboardModel.setDeviceState(id, state);
 
                 if (widget instanceof SolarPanelPanel) {
                     ((SolarPanelPanel) widget).updateData(state, power);
