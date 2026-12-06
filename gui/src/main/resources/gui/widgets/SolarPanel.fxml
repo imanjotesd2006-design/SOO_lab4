@@ -7,19 +7,19 @@
 
 <GridPane xmlns="http://javafx.com/javafx"
           xmlns:fx="http://javafx.com/fxml"
-          prefWidth="220" prefHeight="150"
-          hgap="10" vgap="8"
+          prefWidth="250" prefHeight="150"
+          hgap="15" vgap="8"
           style="-fx-border-color: #cccccc; -fx-padding: 10;">
 
 <!--    Tekst zonnepaneel-->
     <Label text="Zonnepaneel" GridPane.rowIndex="0" GridPane.columnIndex="0"
-           style="-fx-font-weight: bold;"/>
+           style="-fx-font-weight: bold;" GridPane.columnSpan="2"/>
 
 <!--    Productievermogen wordt als tekst getoond, het rendement als een balkje-->
     <Label text="Productie:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
     <Label fx:id="productieLabel" text="0 W" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-    <Label text="Rendement:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+    <Label text="Rendement:" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
     <ProgressBar fx:id="rendementBar" progress="0" prefWidth="120"
                  GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
 

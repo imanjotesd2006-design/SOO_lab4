@@ -125,7 +125,7 @@ public class Main extends javafx.application.Application {
         root.setTop(menuBar);
 
         // Hoofdwindow opmaak
-        Scene mainScene = new Scene(root, 1080, 720);
+        Scene mainScene = new Scene(root, 1180, 720);
         Stage mainStage = new Stage();
         mainStage.setTitle("Energy manager — listening on port " + poort);
         mainStage.setScene(mainScene);

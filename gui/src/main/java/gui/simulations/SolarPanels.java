@@ -64,7 +64,7 @@ public class SolarPanels extends EventPublisher implements EventListener {
             power = 0;
         } else {
             // Willekeurige productie tussen 0 en MAX_POWER_W
-            state = "Generating";
+            state = "Aan";
             power = random.nextInt(MAX_POWER_W);
         }
         boolean changed = !state.equals(currentState);   // andere status?

@@ -72,7 +72,7 @@ public class WindTurbine extends EventPublisher implements EventListener {
             state = "Idle";
             power = 0;
         } else {
-            state = "Generating";
+            state = "Aan";
             power = MAX_POWER_W * currentWindFactor;
             power += random.nextInt(50) - 25;
             power = Math.max(0, power);
