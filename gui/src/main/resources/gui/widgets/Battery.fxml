@@ -7,7 +7,8 @@
 <GridPane xmlns="http://javafx.com/javafx"
           xmlns:fx="http://javafx.com/fxml"
           prefWidth="200" prefHeight="100">
-<!--    Eerste rij geeft naam, de 2de toont het laadniveau-->
+<!--    Eerste rij geeft naam, de 2de/3de toont het laadniveau-->
     <Label text="Batterij" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-    <Label text="Laadniveau: 0%" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+    <Label fx:id="laadNiveauLabel" text="Laadniveau= 0%" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+    <Label fx:id="statusLabel" text="Idle" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
 </GridPane>

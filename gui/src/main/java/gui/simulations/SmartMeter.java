@@ -49,6 +49,7 @@ public class SmartMeter extends EventPublisher implements EventListener {
     private void publishTotals() {
         double totalLoad = 0;
         double pvGeneration = 0;
+        double batteryPower = 0;
 
         for (Map.Entry<String, Double> entry : currentPowers.entrySet()) {
             String id = entry.getKey();
@@ -59,13 +60,14 @@ public class SmartMeter extends EventPublisher implements EventListener {
                 // (Momenteel) enkel wasmachine
             if (id.contains("solar")) {
                 pvGeneration += power;
-            } else if (!id.contains("battery")) {
-                // TODO - BATTERIJ
-                // We tellen de batterij momenteel niet mee als 'verbruiker' in het net
+            } else if (id.contains("battery")) {
+                batteryPower += power; // + = laden, - = ontlade
+            } else {
                 totalLoad += power;
             }
         }
-
+        // wat het net moet leveren: + = afname van net, - = opname van net
+        double gridPower = totalLoad + batteryPower - pvGeneration;
         // Bouw het JSON bericht voor het dashboard
         JSONObject payload = new JSONObject();
         payload.put("id", ID);
@@ -73,6 +75,8 @@ public class SmartMeter extends EventPublisher implements EventListener {
         payload.put("state", "Online");
         payload.put("totalLoad", totalLoad);
         payload.put("pvGeneration", pvGeneration);
+        payload.put("batterPower", batteryPower);
+        payload.put("gridPower", gridPower);
 
         // Stuur het de EventBroker in!
         publishEvent(new Event("device-data", payload.toString()));

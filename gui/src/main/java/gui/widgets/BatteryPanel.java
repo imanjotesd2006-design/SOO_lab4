@@ -28,9 +28,12 @@ public class BatteryPanel extends WidgetPanel {
         return this;
     }
 
+    @FXML
+    private Label statuslabel;
     // Opgave 5
-    public void updateData(String state, double value) {
+    public void updateData(String state, double power, double value) {
         // 'value' is een getal tussen 0.0 en 1.0
         laadNiveauLabel.setText(String.format("Laadniveau: %.0f%%", value * 100));
+        statuslabel.setText(String.format("%s (%.0f W)", state, power));
     }
 }

@@ -94,7 +94,7 @@ public class DashboardManager {
                 } else if (widget instanceof BatteryPanel) {
                     // Voor de batterij sturen we misschien een percentage mee in plaats van 'power'
                     double value = json.optDouble("value", 0.0);
-                    ((BatteryPanel) widget).updateData(state, value);
+                    ((BatteryPanel) widget).updateData(state, power, value);
                 }
             }
         }

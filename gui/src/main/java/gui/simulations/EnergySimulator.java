@@ -12,8 +12,10 @@ import java.util.Random;
 public class EnergySimulator extends EventPublisher {
 
     private boolean isWashingMachineOn = false;
-    private double batteryLevel = 1; // Start op max capaciteit
     private final double BATTERY_CAPACITY_KWH = 10.0;
+    private final double HOURS_PER_TICK = 1.0/60.0; // 1 tick (200ms) = 1 minuut van een gesimuleerd uur
+    private double batteryLevel = 0.5; // Start halfvol
+    private final double MAX_BATTERY_POWER_W = 3000; // max laad-/ontlaadvermogen
 
     private Timeline timeline;
     private final Random random = new Random();
@@ -60,22 +62,30 @@ public class EnergySimulator extends EventPublisher {
         }
 
         // Batterij Logica
-        double netPower = solarPower - washerPower;
-        if (netPower > 0) {
-            // Overschot: batterij laadt op
-            batteryLevel += (netPower / 1000.0) / 3600.0; // 1 uur simuleren = 1 sec
-        } else {
-            // Tekort: batterij loopt leeg
-            batteryLevel -= (Math.abs(netPower) / 1000.0) / 3600.0;
-        }
-
+        double netPower = solarPower - washerPower; // + bij overschot, - bij tekort
+        // Hvl kan de batterij deze tick nog opnemen?
+        double ruimtekWh = (1-batteryLevel) * BATTERY_CAPACITY_KWH;
+        double inhoudkWh = batteryLevel * BATTERY_CAPACITY_KWH;
+        double maxLaadW = Math.min(MAX_BATTERY_POWER_W, ruimtekWh / HOURS_PER_TICK * 1000);
+        double maxOntlaadW = Math.min(MAX_BATTERY_POWER_W, inhoudkWh / HOURS_PER_TICK * 1000);
+        // batteryPower: + = laden, - = ontladen (begrensd door de limieten hierboven)
+        double batteryPower = Math.max(-maxOntlaadW, Math.min(maxLaadW, netPower));
+        // Laadniveau aanpassen: W -> kW x uren = kWh, gedeeld door capaciteit
+        batteryLevel += (batteryPower / 1000.0) * HOURS_PER_TICK / BATTERY_CAPACITY_KWH;
         // Houd batterij tussen 0 en 1 (oftewel 0% en 100%)
         batteryLevel = Math.max(0, Math.min(1, batteryLevel));
+        // status?
+        String batteryState;
+        if (batteryPower > 0) batteryState = "Charging";
+        else if (batteryPower < 0) batteryState = "Discharging";
+        else if (batteryLevel >= 1) batteryState = "Full";
+        else if (batteryLevel <= 0) batteryState = "Empty";
+        else batteryState = "Idle";
 
         // Events naar de broker sturen
         stuurStatus("solar-panels-1", "Generating", solarPower, solarPower);
         stuurStatus("washing-machine-1", isWashingMachineOn ? "Running" : "Idle", washerPower, 0);
-        stuurStatus("battery-1", batteryLevel > 0.1 ? "Discharging/Charging" : "Empty", 0, batteryLevel);
+        stuurStatus("battery-1", batteryState, batteryPower, batteryLevel);
     }
 
     // Hulpmethode om JSON te maken en te publiceren
