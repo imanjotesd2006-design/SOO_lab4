@@ -21,7 +21,8 @@ public class LogModel {
 
         // "Werk logTextProperty bij met nieuwe regel"
         // = huidige tekst + het nieuwe bericht + een newline
-        logText.set(logText.get() + message + "\n");
+        //logText.set(logText.get() + message + "\n");
+        logText.set(message + "\n" + logText.get());
     }
 
     public List<LogMessage> getMessages() {
