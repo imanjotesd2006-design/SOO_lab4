@@ -6,6 +6,7 @@ import eventbroker.EventListener;
 import eventbroker.EventPublisher;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.util.Duration;
 import org.json.JSONObject;
 
@@ -19,14 +20,15 @@ public class SolarPanels extends EventPublisher implements EventListener {
 
     private final String id;
     private final Timeline timeline;
-
+    private String currentState = "";
+    private double currentPower = 0;
     // Random-generator als veld: één keer aanmaken volstaat
     private final Random random = new Random();
 
     public SolarPanels(String id) {
         this.id = id;
 
-        // We registreren ook hier, ook al reageren we (nog) op niets. Zo zijn alle apparaten gelijk opgebouwd, en kun je later makkelijk een actie toevoegen
+        // reageren op pulls
         EventBroker.getEventBroker().addEventListener(this);
 
         // Elke 200 ms, tot stop().
@@ -40,21 +42,27 @@ public class SolarPanels extends EventPublisher implements EventListener {
     private void tick() {
         // Willekeurige productie tussen 0 en MAX_POWER_W
         double power = random.nextInt(MAX_POWER_W);
-        sendStatus("Generating", power);
+        String state = "Generating";
+        boolean changed = !state.equals(currentState);   // andere status?
+        currentState = state;
+        currentPower = power;
+        if (changed) publishStatus();                    // push bij verandering
     }
 
-    // Verplicht door 'implements EventListener'. De zonnepanelen hebben voorlopig geen acties, dus negeren we alles
+    // Verplicht door 'implements EventListener', antwoorden op pull-verzoeken van de SmartMeter
     @Override
     public void handleEvent(Event e) {
-        // (nog) geen acties
+        if ("pull".equals(e.getType())) {
+            Platform.runLater(() -> publishStatus());
+        }
     }
 
     // Bouwt de JSON-payload en zet die op de broker, zelfde sleutels als de wasmachine
-    private void sendStatus(String state, double power) {
+    private void publishStatus() {
         JSONObject json = new JSONObject();
         json.put("id", id);
-        json.put("state", state);
-        json.put("power", power);
+        json.put("state", currentState);
+        json.put("power", currentPower);
         json.put("timestamp", System.currentTimeMillis());
 
         // Type "device-data": zo kunnen ontvangers een meting onderscheiden van een actie.

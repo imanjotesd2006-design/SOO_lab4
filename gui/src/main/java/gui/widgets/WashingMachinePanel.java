@@ -33,13 +33,13 @@ public class WashingMachinePanel extends WidgetPanel {
             setContent(pane);
 
 
-            // Signaal sturen naar EnergySimulator op buttonpress
+            // actie verzoek naar smartmeter bij klik
             aanUitKnop.setOnAction(e -> {
                 if (deviceId == null) return;
                 JSONObject json = new JSONObject();
                 json.put("id", deviceId);
                 json.put("command", "toggle");
-                publisher.publishEvent(new Event("action", json.toString()));
+                publisher.publishEvent(new Event("user-action", json.toString()));
             });
         } catch (IOException e) {
             e.printStackTrace();

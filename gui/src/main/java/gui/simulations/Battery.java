@@ -30,6 +30,8 @@ public class Battery extends EventPublisher implements EventListener {
     // ontvangen waarden van de broker
     private double lastLoad = 0;
     private double lastPv = 0;
+    private String currentState = "";
+    private double currentPower = 0;
 
     public Battery(String id) {
         this.id = id;
@@ -69,11 +71,20 @@ public class Battery extends EventPublisher implements EventListener {
         else if (batteryLevel <= 0) batteryState = "Empty";
         else batteryState = "Idle";
 
-        sendStatus(batteryState, batteryPower, batteryLevel);
+        // enkel sturen als de status verandert
+        boolean changed = !batteryState.equals(currentState);
+        currentState = batteryState;
+        currentPower = batteryPower;
+        if (changed) publishStatus();
     }
 
     @Override
     public void handleEvent(Event e) {
+        // pull van de SmartMeter: huidige toestand sturen
+        if ("pull".equals(e.getType())) {
+            Platform.runLater(() -> publishStatus());
+            return;
+        }
         // De batterij luistert naar metingen ("device-data"), ipv acties
         if (!"device-data".equals(e.getType()) || e.getPayload() == null) return;
 
@@ -99,12 +110,12 @@ public class Battery extends EventPublisher implements EventListener {
     }
 
     // Bouwt de JSON-payload en zet die op de broker, extra 'value' (het laadniveau), want DashboardManager leest json.optDouble("value") om de batterijwidget te vullen.
-    private void sendStatus(String state, double power, double value) {
+    private void publishStatus() {
         JSONObject json = new JSONObject();
         json.put("id", id);
-        json.put("state", state);
-        json.put("power", power);
-        json.put("value", value);
+        json.put("state", currentState);
+        json.put("power", currentPower);
+        json.put("value", batteryLevel);
         json.put("timestamp", System.currentTimeMillis());
 
         //type "device-data": zo kunnen ontvangers een meting onderscheiden van een actie.

@@ -42,6 +42,9 @@ public class WashingMachine extends EventPublisher implements EventListener {
     // hvl ticks in huidige fase
     private int ticksInPhase = 0;
 
+    private String currentState = "";
+    private double currentPower = 0;
+
     public WashingMachine(String id) {
         this.id = id;
         // aanmelden bij broker (nodig om handleEvent() op te roepen)
@@ -55,19 +58,29 @@ public class WashingMachine extends EventPublisher implements EventListener {
     public void stop() { timeline.stop(); }
 
     private void tick() {
-        // machine uit: geen verbruik
+        //bepaal state en power
+        String state;
+        double power;
         if (currentPhase == null) {
-            sendStatus("Idle", 0);
-            return;
+            // machine uit: geen verbruik
+            state = "Idle";
+            power = 0;
+        } else {
+            // verbruik van huidige fase met +-10% random schommeling
+            state = currentPhase.label;
+            power = currentPhase.power * (0.9 + random.nextDouble() * 0.2);
+            // tijd laten lopen, bij einde fase naar de volgende
+            ticksInPhase++;
+            if (ticksInPhase >= currentPhase.durationTicks) {
+                goToNextPhase();
+            }
         }
-        //verbruik van huidige fase met +-10% random schommeling
-        double power = currentPhase.power * (0.9 + random.nextDouble() * 0.2);
-        sendStatus(currentPhase.label, power);
-        // tijd laten lopen, bij einde fase ga naar volgende
-        ticksInPhase++;
-        if (ticksInPhase >= currentPhase.durationTicks) {
-            goToNextPhase();
-        }
+
+        // enkel sturen als de state verandert
+        boolean changed = !state.equals(currentState);
+        currentState = state;
+        currentPower = power;
+        if (changed) publishStatus();
     }
 
     private void goToNextPhase() {
@@ -84,6 +97,11 @@ public class WashingMachine extends EventPublisher implements EventListener {
 
     @Override
     public void handleEvent(Event e) {
+        // pull van de SmartMeter: huidige toestand sturen
+        if ("pull".equals(e.getType())) {
+            Platform.runLater(() -> publishStatus());
+            return;
+        }
         // we willen enkel naar acties kijken
         if (!"action".equals(e.getType()) || e.getPayload() == null) return;
         JSONObject json;
@@ -108,17 +126,17 @@ public class WashingMachine extends EventPublisher implements EventListener {
                     // Bezig -> de cyclus onderbreken.
                     currentPhase = null;
                 }
-                tick(); // meteen de nieuwe toestand sturen, niet wachten op de volgende tick
+                tick(); // state verandert (Idle <-> Filling), dus tick() pusht metee
             }
         });
     }
     // Bouwt de JSON-payload en zet die op de broker.
     // De sleutels moeten overeenkomen met wat DashboardManager en SmartMeter uitlezen.
-    private void sendStatus(String state, double power) {
+    private void publishStatus() {
         JSONObject json = new JSONObject();
         json.put("id", id);
-        json.put("state", state);
-        json.put("power", power);
+        json.put("state", currentState);
+        json.put("power", currentPower);
         json.put("timestamp", System.currentTimeMillis());
 
         publishEvent(new Event("device-data", json.toString()));
