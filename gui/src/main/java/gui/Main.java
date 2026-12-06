@@ -82,6 +82,8 @@ public class Main extends javafx.application.Application {
         // Initialiseer Managers en andere dingen
         Grabber grabber = new Grabber();
         SmartMeter smartMeter = new SmartMeter();
+        // De SmartMeter is het centrum van het systeem: altijd laten lopen, ook als er geen apparaten actief zijn
+        smartMeter.start();
         EnergySimulator simulator = new EnergySimulator();
         LogManager logManager = new LogManager(grabber);
         DashboardManager dashboardManager = new DashboardManager(grabber);
