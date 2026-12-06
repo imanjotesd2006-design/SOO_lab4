@@ -79,16 +79,14 @@ public class Main extends javafx.application.Application {
             return; // Stop met de opstart
         }
 
-        // Initialiseer Managers
+        // Initialiseer Managers en andere dingen
         Grabber grabber = new Grabber();
         SmartMeter smartMeter = new SmartMeter();
-        LogManager logManager = new LogManager(grabber);
-        DashboardManager dashboardManager = new DashboardManager(grabber);
-
-
         EnergySimulator simulator = new EnergySimulator();
+        LogManager logManager = new LogManager(grabber);
+        DashboardManager dashboardManager = new DashboardManager(grabber, simulator);
 
-        // Menubar maken - voor aparte menu om de simulations op te starten
+        // Menubar maken - voor aparte menu om de simulations op te starten en themes
         MenuBar menuBar = new MenuBar();
 
         // Menu Simulation - De start/stop knoppen voor de simulaties
@@ -142,9 +140,6 @@ public class Main extends javafx.application.Application {
                 mainScene.getStylesheets().add(lightTheme);
             }
         });
-
-        // Start hem direct, of maak een knop in je MenuBar die dit doet.
-        //simulator.startSimulation();
 
         // Correcte terminatie van alles bij afsluiting
         mainStage.setOnCloseRequest(event -> {

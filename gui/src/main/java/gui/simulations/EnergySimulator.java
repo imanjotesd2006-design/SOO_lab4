@@ -19,8 +19,8 @@ public class EnergySimulator extends EventPublisher {
     private final Random random = new Random();
 
     public EnergySimulator() {
-        // Elke seconde een "tick"
-        timeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> simulateTick()));
+        // om de x=200 miliseconden een tick/update
+        timeline = new Timeline(new KeyFrame(Duration.millis(200), e -> simulateTick()));
         timeline.setCycleCount(Timeline.INDEFINITE);
     }
 
@@ -34,18 +34,32 @@ public class EnergySimulator extends EventPublisher {
 
     public void toggleWashingMachine() {
         isWashingMachineOn = !isWashingMachineOn;
-        // Stuur direct een event dat de status is veranderd
-        stuurStatus("washing-machine-1", isWashingMachineOn ? "Running" : "Idle", 0, 0);
+
+        // Als hij nu aan staat, is het 2000W. Als hij uit staat, is het 0W.
+        double huidigPower;
+        if (isWashingMachineOn) {
+            huidigPower = 2000;
+        } else {
+            huidigPower = 0;
+        }
+
+        // Stuur direct het juiste verbruik mee naar de GUI
+        stuurStatus("washing-machine-1", isWashingMachineOn ? "Running" : "Idle", huidigPower, 0);
     }
 
     private void simulateTick() {
-        // 1. Zonnepanelen (Tussen 0 en 3000W, afhankelijk van 'bewolking')
+        // Zonnepanelen (randomized Tussen 0 en 3000W vanwege bewolking jaja)
         double solarPower = random.nextInt(3000);
 
-        // 2. Wasmachine (Verbruikt 2000W als hij aan staat)
-        double washerPower = isWashingMachineOn ? 2000 : 0;
+        // Wasmachine (Verbruikt 2000W als hij aan staat)
+        double washerPower;
+        if (isWashingMachineOn) {
+            washerPower = 2000;
+        } else {
+            washerPower = 0;
+        }
 
-        // 3. Batterij Logica
+        // Batterij Logica
         double netPower = solarPower - washerPower;
         if (netPower > 0) {
             // Overschot: batterij laadt op
@@ -58,7 +72,7 @@ public class EnergySimulator extends EventPublisher {
         // Houd batterij tussen 0 en 1 (oftewel 0% en 100%)
         batteryLevel = Math.max(0, Math.min(1, batteryLevel));
 
-        // 4. Stuur de events de EventBroker in!
+        // Events naar de broker sturen
         stuurStatus("solar-panels-1", "Generating", solarPower, solarPower);
         stuurStatus("washing-machine-1", isWashingMachineOn ? "Running" : "Idle", washerPower, 0);
         stuurStatus("battery-1", batteryLevel > 0.1 ? "Discharging/Charging" : "Empty", 0, batteryLevel);

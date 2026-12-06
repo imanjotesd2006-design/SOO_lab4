@@ -22,10 +22,8 @@ public class DashboardPanel {
             loader.setLocation(DashboardPanel.class.getResource("DashboardPane.fxml"));
             content = loader.load();
 
-            DashboardControllerSimple controller = loader.getController();
-            if (controller != null && model != null) {
-                controller.setDashboardModel(model);
-            }
+            // Haal de controller op die door de fxml file gemaakt is
+            this.controller = loader.getController();
 
         } catch (IOException e) {
             e.printStackTrace();

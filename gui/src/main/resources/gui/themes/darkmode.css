@@ -3,3 +3,11 @@
     -fx-background: #1e1e1e; /* Bijna zwart */
     -fx-text-background-color: #ffffff; /* Tekst wit maken */
 }
+/* De horizontale en verticale rasterlijnen (grid lines) */
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines {
+    -fx-stroke: #555555; /* Een lichtere grijstint dan de standaard donkere lijn */
+}
+/*De assen*/
+.axis {
+    -fx-tick-label-fill: #dddddd; /* Zorg dat de cijfertjes leesbaar blijven */
+}

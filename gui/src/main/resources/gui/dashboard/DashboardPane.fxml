@@ -1,23 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.*?>
-<?import javafx.scene.control.Label?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.*?>
 
-<!--De min en max width/heights (+-infinity) verwijderd, want onnodig-->
-<AnchorPane prefHeight="100.0" prefWidth="300.0"
-            xmlns="http://javafx.com/javafx/17.0.12"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="gui.dashboard.DashboardControllerSimple">
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="gui.dashboard.DashboardControllerSimple"
+            style="-fx-padding: 20;">
 
-    <Label fx:id="statusLabel"
-           text="Wachten op data.."
-           AnchorPane.bottomAnchor="50.0"
-           AnchorPane.leftAnchor="100.0"/>
+    <VBox spacing="15" AnchorPane.topAnchor="0" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0">
 
-    <Button text="Update Status"
-            onAction="#handleUpdateStatus"
-            AnchorPane.bottomAnchor="10.0"
-            AnchorPane.leftAnchor="10.0" />
+        <!-- Titel en totals (load en pv generation -->
+        <Label text="Energy dashboard" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
 
+        <HBox spacing="20" alignment="CENTER_LEFT">
+            <Label fx:id="totalLoadLabel" text="Total load: 0.0 W" style="-fx-font-size: 14px;"/>
+            <Label fx:id="pvGenerationLabel" text="PV generation: 0.0 W" style="-fx-font-size: 14px;"/>
+            <Button text="Refresh status" />
+        </HBox>
+
+        <!-- grafiek -->
+        <Label text="Recent energy consumption" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+        <LineChart fx:id="energyChart" prefHeight="250" createSymbols="false" legendVisible="false">
+            <xAxis>
+                <NumberAxis label="Time (seconds)" forceZeroInRange="false" />
+            </xAxis>
+            <yAxis>
+                <NumberAxis label="Power (W)" forceZeroInRange="false" />
+            </yAxis>
+        </LineChart>
+
+        <!-- widgets -->
+        <Label text="Connected devices" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+        <!-- Deze HBox vullen we via de code met de panelen -->
+        <HBox fx:id="widgetsContainer" spacing="15"/>
+
+    </VBox>
 </AnchorPane>

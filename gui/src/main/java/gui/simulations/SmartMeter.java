@@ -16,11 +16,11 @@ public class SmartMeter extends EventPublisher implements EventListener {
 
     private final String ID = "smart-meter-1";
 
-    // We houden de laatste bekende stand van elk apparaat bij in een map.
+    // Huidige Power van elk device bihouden op naam
     private final Map<String, Double> currentPowers = new HashMap<>();
 
     public SmartMeter() {
-        // Meld je aan bij de EventBroker om alles te horen
+        // Luistert naar de broker
         EventBroker.getEventBroker().addEventListener(this);
     }
 
@@ -54,13 +54,14 @@ public class SmartMeter extends EventPublisher implements EventListener {
             String id = entry.getKey();
             double power = entry.getValue();
 
-            // Zonnepanelen leveren stroom (positief),
-            // andere apparaten verbruiken stroom (negatief).
+            // Zonnepanelen leveren stroom (+),
+            // andere apparaten verbruiken stroom (-=).
                 // (Momenteel) enkel wasmachine
             if (id.contains("solar")) {
                 pvGeneration += power;
             } else if (!id.contains("battery")) {
-                // We tellen de batterij misschien niet mee als 'verbruiker' in het net
+                // TODO - BATTERIJ
+                // We tellen de batterij momenteel niet mee als 'verbruiker' in het net
                 totalLoad += power;
             }
         }
